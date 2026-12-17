@@ -1,5 +1,14 @@
 package com.example.animations
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +30,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,7 +82,9 @@ fun TaskListScreen(
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.weight(1f)
             )
-            // TODO 7b: Dodati TextButton za promjenu teme aplikacije.
+            TextButton(onClick = onToggleTheme) {
+                Text(if (darkTheme) "Light theme" else "Dark theme")
+            }
         }
 
         TaskSummaryHeader(title = "Today", remaining = remaining, progress = progress)
@@ -100,8 +112,9 @@ fun TaskListScreen(
                         focusManager.clearFocus()
                         onTaskClick(task)
                     },
-                    // TODO 5: Animirati pojavu, nestajanje i promjenu mjesta pojedinog zadatka prilikom pretrage.
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem()
                 )
             }
         }
@@ -110,7 +123,11 @@ fun TaskListScreen(
 
 @Composable
 fun TaskSummaryHeader(title: String, remaining: Int, progress: Float) {
-    // TODO 2: animirati progress bar value.
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress,
+        label = "progressAnimation"
+    )
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -123,11 +140,24 @@ fun TaskSummaryHeader(title: String, remaining: Int, progress: Float) {
                 style = MaterialTheme.typography.titleLarge
             )
             Spacer(modifier = Modifier.height(4.dp))
-            // TODO 3: Animirati promjenu broja preostalih zadataka.
-            Text(text = "$remaining tasks left")
+            AnimatedContent(
+                targetState = remaining,
+                transitionSpec = {
+                    if (targetState > initialState) {
+                        (slideInVertically { -it } + fadeIn()) togetherWith
+                                (slideOutVertically { it } + fadeOut())
+                    } else {
+                        (slideInVertically { it } + fadeIn()) togetherWith
+                                (slideOutVertically { -it } + fadeOut())
+                    }
+                },
+                label = "remainingAnimation"
+            ) { count ->
+                Text(text = "$count tasks left")
+            }
             Spacer(modifier = Modifier.height(12.dp))
             LinearProgressIndicator(
-                progress = { progress },
+                progress = { animatedProgress },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -139,9 +169,10 @@ fun TaskSummaryHeader(title: String, remaining: Int, progress: Float) {
 fun TaskItem(task: Task, onClick: () -> Unit = {}, modifier: Modifier = Modifier) {
     val isDone = task.isDone.value
     val colors = MaterialTheme.taskColors
-    // TODO 1: Implementirati animaciju između dvije pozadinske boje kada se isDone promjeni.
-    val backgroundColor =
-        if (isDone) colors.completedTaskBackground else colors.taskBackground
+    val backgroundColor by animateColorAsState(
+        targetValue = if (isDone) colors.completedTaskBackground else colors.taskBackground,
+        label = "taskBackgroundAnimation"
+    )
 
     Card(
         onClick = onClick,
@@ -161,8 +192,7 @@ fun TaskItem(task: Task, onClick: () -> Unit = {}, modifier: Modifier = Modifier
                     textDecoration = if (isDone) TextDecoration.LineThrough else TextDecoration.None
                 )
                 Text(text = "Due: ${task.dueDate}")
-                // TODO 4: Implementirati AnimatedVisibility
-                if (isDone) {
+                AnimatedVisibility(visible = isDone) {
                     Text(
                         text = "Completed",
                         color = colors.completedLabel,

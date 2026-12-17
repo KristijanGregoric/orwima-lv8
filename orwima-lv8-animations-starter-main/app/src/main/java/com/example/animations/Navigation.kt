@@ -1,11 +1,13 @@
 package com.example.animations
 
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+
+private const val NAV_ANIM_DURATION = 350
 
 @Composable
 fun AppNavigation(
@@ -17,11 +19,30 @@ fun AppNavigation(
     NavHost(
         navController = navController,
         startDestination = "list",
-        // TODO 6: Implementirati tranziciju unaprijed i unazad prilikom promjene zaslona.
-        enterTransition = { EnterTransition.None},
-        exitTransition = { ExitTransition.None },
-        popEnterTransition = { EnterTransition.None },
-        popExitTransition = { ExitTransition.None }
+        enterTransition = {
+            slideIntoContainer(
+                AnimatedContentTransitionScope.SlideDirection.Left,
+                animationSpec = tween(NAV_ANIM_DURATION)
+            )
+        },
+        exitTransition = {
+            slideOutOfContainer(
+                AnimatedContentTransitionScope.SlideDirection.Left,
+                animationSpec = tween(NAV_ANIM_DURATION)
+            )
+        },
+        popEnterTransition = {
+            slideIntoContainer(
+                AnimatedContentTransitionScope.SlideDirection.Right,
+                animationSpec = tween(NAV_ANIM_DURATION)
+            )
+        },
+        popExitTransition = {
+            slideOutOfContainer(
+                AnimatedContentTransitionScope.SlideDirection.Right,
+                animationSpec = tween(NAV_ANIM_DURATION)
+            )
+        }
     ) {
         composable("list") {
             TaskListScreen(
